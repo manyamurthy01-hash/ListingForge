@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ListingForge - AI Listing Generator</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5fa;
+            color: #20243a;
+        }
+
+        header {
+            background: #20243a;
+            color: white;
+            padding: 22px 50px;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 50px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px #00000012;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        p {
+            color: #777;
+            text-align: center;
+        }
+
+        .section {
+            border: 1px solid #ddd;
+            padding: 28px;
+            margin-top: 30px;
+            border-radius: 12px;
+        }
+
+        input, textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #6558df;
+            color: white;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            display: block;
+            margin: 15px auto;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .result {
+            background: #f5f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            min-height: 30px;
+        }
+
+        #preview {
+            max-width: 200px;
+            display: block;
+            margin: 15px auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>ListingForge ✨</header>
+
+<div class="container">
+
+    <h1>AI-Powered Product Listing Generator</h1>
+    <p>Create professional e-commerce listings using Artificial Intelligence.</p>
+
+    <!-- IMAGE UPLOAD -->
+
+    <div class="section">
+        <h2>1. Upload Product Image</h2>
+
+        <form id="uploadForm">
+            <input
+                type="file"
+                name="product_image"
+                id="product_image"
+                accept="image/png,image/jpeg,image/webp"
+                required
+            >
+
+            <img id="preview" hidden>
+
+            <button type="submit" id="uploadButton">
+                Upload Product
+            </button>
+        </form>
+
+        <div class="result" id="uploadResult">
+            Select a product image.
+        </div>
+    </div>
+
+    <!-- PRODUCT DETAILS -->
+
+    <div class="section">
+        <h2>2. Enter Product Details</h2>
+
+        <form id="generateForm">
+
+            <input
+                type="text"
+                id="productName"
+                placeholder="Product Name"
+                required
+            >
+
+            <input
+                type="text"
+                id="productCategory"
+                placeholder="Product Category"
+                required
+            >
+
+            <input
+                type="text"
+                id="productPrice"
+                placeholder="Product Price"
+                required
+            >
+
+            <textarea
+                id="productFeatures"
+                rows="5"
+                placeholder="Enter product features and details..."
+                required
+            ></textarea>
+
+            <button type="submit" id="generateButton">
+                Generate AI Listing
+            </button>
+
+        </form>
+    </div>
+
+    <!-- AI RESULT -->
+
+    <div class="section">
+        <h2>3. AI Generated Listing</h2>
+
+        <div class="result" id="listingResult">
+            Your generated product listing will appear here.
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+    // IMAGE PREVIEW
+
+    const imageInput = document.getElementById("product_image");
+
+    imageInput.addEventListener("change", function() {
+        const file = this.files[0];
+        const preview = document.getElementById("preview");
+
+        if (file) {
+            preview.src = URL.createObjectURL(file);
+            preview.hidden = false;
+        }
+    });
+
+
+    // IMAGE UPLOAD
+
+    document.getElementById("uploadForm")
+    .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const button = document.getElementById("uploadButton");
+        const result = document.getElementById("uploadResult");
+
+        const formData = new FormData(this);
+
+        button.disabled = true;
+        button.textContent = "Uploading...";
+        result.textContent = "Uploading image...";
+
+        try {
+
+            const response = await fetch("/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Upload failed");
+            }
+
+            result.textContent = data.message;
+
+        } catch(error) {
+
+            result.textContent = "Error: " + error.message;
+
+        } finally {
+
+            button.disabled = false;
+            button.textContent = "Upload Product";
+
+        }
+    });
+
+
+    // AI LISTING GENERATION
+
+    document.getElementById("generateForm")
+    .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const button = document.getElementById("generateButton");
+        const result = document.getElementById("listingResult");
+
+        const productDetails = `
+Product Name: ${document.getElementById("productName").value}
+Category: ${document.getElementById("productCategory").value}
+Price: ${document.getElementById("productPrice").value}
+Features: ${document.getElementById("productFeatures").value}
+        `;
+
+        button.disabled = true;
+        button.textContent = "Generating...";
+        result.textContent = "AI is generating your listing. Please wait...";
+
+        try {
+
+            const response = await fetch("/generate-listing", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    product_details: productDetails
+                })
+
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Generation failed");
+            }
+
+            result.textContent = data.listing;
+
+        } catch(error) {
+
+            result.textContent = "Error: " + error.message;
+
+        } finally {
+
+            button.disabled = false;
+            button.textContent = "Generate AI Listing";
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
