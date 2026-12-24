@@ -167,7 +167,11 @@ def validate_listing(result, product_details):
     )
 
     output_numbers = set(
-        re.findall(r"\b\d+(?:\.\d+)?\s*[a-zA-Z]*", result.lower())
+    re.findall(
+        r"\b\d+(?:\.\d+)?\s*[a-zA-Z]*",
+        (title + " " + description + " " + features).lower()
+    )
+)
     )
 
     unsupported_numbers = output_numbers - input_numbers
