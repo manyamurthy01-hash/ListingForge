@@ -1,9 +1,10 @@
 
 import requests
 import re
+import os
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL_NAME = "qwen2.5:1.5b"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 session = requests.Session()
 
@@ -321,66 +322,52 @@ STRICT RULES:
 Generate the final listing.
 """
 
+    
     try:
 
+        if not GEMINI_API_KEY:
+            return "AI Error: Gemini API key is missing."
+
         response = session.post(
-
-            OLLAMA_URL,
-
-            json={
-
-                "model": MODEL_NAME,
-
-                "prompt": prompt,
-
-                "stream": False,
-
-                "keep_alive": "30m",
-
-                "options": {
-
-                    "temperature": 0.1,
-
-                    "top_p": 0.8,
-
-                    "repeat_penalty": 1.1,
-
-                    "num_predict": 220,
-
-                    "num_ctx": 2048
-
-                }
-
+            GEMINI_URL,
+            headers={
+                "x-goog-api-key": GEMINI_API_KEY,
+                "Content-Type": "application/json"
             },
-
+            json={
+                "contents": [
+                    {
+                        "parts": [
+                            {"text": prompt}
+                        ]
+                    }
+                ],
+                "generationConfig": {
+                    "maxOutputTokens": 1024
+                }
+            },
             timeout=180
-
         )
 
         response.raise_for_status()
 
-        result = response.json().get(
-            "response", ""
-        ).strip()
+        data = response.json()
+
+        result = data["candidates"][0]["content"]["parts"][0]["text"].strip()
 
         if not result:
-
             return "AI Error: Empty response received."
 
         return format_listing(result, product_details)
 
     except requests.Timeout:
-
         return "AI Error: Generation timed out."
 
-    except requests.ConnectionError:
-
-        return "AI Error: Cannot connect to Ollama."
+    except requests.HTTPError as e:
+        return f"Gemini API Error: {e.response.text[:500]}"
 
     except requests.RequestException as e:
-
         return f"AI Error: {str(e)}"
 
-    except (ValueError, KeyError):
-
-        return "AI Error: Invalid Ollama response."
+    except (ValueError, KeyError, IndexError, TypeError):
+        return "AI Error: Invalid Gemini response."
