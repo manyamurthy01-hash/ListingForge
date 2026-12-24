@@ -44,10 +44,17 @@ def clean_keywords(text):
 
 def extract_section(text, heading, next_heading=None):
 
-    pattern = re.escape(heading) + r"\s*(.*?)"
+    pattern = (
+        re.escape(heading)
+        + r"\s*(.*?)"
+    )
 
     if next_heading:
-        pattern += r"(?=" + re.escape(next_heading) + r")"
+        pattern += (
+            r"(?="
+            + re.escape(next_heading)
+            + r"|$)"
+        )
     else:
         pattern += r"$"
 
@@ -343,8 +350,9 @@ Generate the final listing.
                     }
                 ],
                 "generationConfig": {
-                    "maxOutputTokens": 1024
+                "maxOutputTokens": 2048
                 }
+                
             },
             timeout=180
         )
